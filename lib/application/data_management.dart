@@ -139,13 +139,33 @@ extension DataManagement on AppController {
         .where((thread) => thread.id == threadId)
         .firstOrNull;
     if (sourceThread == null) throw StateError('原会话不存在');
-    if (sourceThread.type != ThreadType.direct) {
-      throw StateError('群聊分支暂未开放，请先使用单聊');
-    }
-    final sourceRelationship = before.relationships
-        .where((relationship) => relationship.id == sourceThread.relationshipId)
-        .firstOrNull;
+    final sourceRelationship = before.relationshipForThread(sourceThread);
     if (sourceRelationship == null) throw StateError('原关系不存在');
+
+    final participantIds = <String>[];
+    final sourceParticipantIds = sourceThread.type == ThreadType.group
+        ? sourceThread.participantIds
+        : [sourceRelationship.characterId];
+    for (final characterId in sourceParticipantIds) {
+      if (characterId.trim().isNotEmpty &&
+          !participantIds.contains(characterId)) {
+        participantIds.add(characterId);
+      }
+    }
+    if (!participantIds.contains(sourceRelationship.characterId)) {
+      participantIds.insert(0, sourceRelationship.characterId);
+    }
+    final sourceRelationships = <String, Relationship>{};
+    for (final characterId in participantIds) {
+      final relationship = before.relationshipForThreadParticipant(
+        sourceThread,
+        characterId,
+      );
+      if (relationship != null) {
+        sourceRelationships[characterId] = relationship;
+      }
+    }
+    sourceRelationships[sourceRelationship.characterId] = sourceRelationship;
 
     final ordered =
         before.messages
@@ -156,7 +176,6 @@ extension DataManagement on AppController {
     if (pivotIndex < 0) throw StateError('分支消息不存在');
     final sourceMessages = ordered.take(pivotIndex + 1).toList();
     final pivot = sourceMessages.last;
-    final relationshipId = 'rel_${_uuid.v4()}';
     final branchThreadId = 'thread_${_uuid.v4()}';
     final messageIds = <String, String>{};
     final branchMessages = <Message>[];
@@ -182,34 +201,55 @@ extension DataManagement on AppController {
       );
     }
 
-    final relationship = Relationship(
-      id: relationshipId,
-      characterId: sourceRelationship.characterId,
-      personaId: sourceRelationship.personaId,
-      updatedAt: pivot.createdAt,
-      replyEnergy: sourceRelationship.replyEnergy,
-      lastInteractionAt: pivot.createdAt,
-    );
+    final branchRelationships = <Relationship>[];
+    final branchRelationshipIds = <String, String>{};
+    final sourceToBranchRelationship = <String, String>{};
+    for (final entry in sourceRelationships.entries) {
+      final source = entry.value;
+      final id = 'rel_${_uuid.v4()}';
+      sourceToBranchRelationship[source.id] = id;
+      branchRelationshipIds[entry.key] = id;
+      branchRelationships.add(
+        Relationship(
+          id: id,
+          characterId: source.characterId,
+          personaId: source.personaId,
+          updatedAt: pivot.createdAt,
+          replyEnergy: source.replyEnergy,
+          lastInteractionAt: pivot.createdAt,
+        ),
+      );
+    }
+    final relationshipId =
+        branchRelationshipIds[sourceRelationship.characterId];
+    if (relationshipId == null) {
+      throw StateError('无法建立群聊分支关系');
+    }
     final thread = ChatThread(
       id: branchThreadId,
       relationshipId: relationshipId,
-      type: ThreadType.direct,
+      type: sourceThread.type,
       title: '${sourceThread.title} · 分支',
       updatedAt: DateTime.now(),
-      participantIds: sourceThread.participantIds,
+      participantIds: participantIds,
+      participantRelationshipIds: sourceThread.type == ThreadType.group
+          ? Map<String, String>.unmodifiable(branchRelationshipIds)
+          : const {},
       variables: Map<String, String>.of(sourceThread.variables),
       parentThreadId: sourceThread.id,
       branchedFromMessageId: pivot.id,
     );
     final copiedMemories = <MemoryItem>[];
     for (final memory in before.memories) {
-      if (memory.relationshipId != sourceThread.relationshipId) continue;
+      final copiedRelationshipId =
+          sourceToBranchRelationship[memory.relationshipId];
+      if (copiedRelationshipId == null) continue;
       final belongsToSourceThread = memory.sourceThreadId == sourceThread.id;
       final copiedSourceMessageId = messageIds[memory.sourceMessageId];
       copiedMemories.add(
         MemoryItem(
           id: 'mem_${_uuid.v4()}',
-          relationshipId: relationshipId,
+          relationshipId: copiedRelationshipId,
           type: memory.type,
           title: memory.title,
           content: memory.content,
@@ -229,7 +269,7 @@ extension DataManagement on AppController {
     await _saveManagementChange(
       before,
       before.copyWith(
-        relationships: [...before.relationships, relationship],
+        relationships: [...before.relationships, ...branchRelationships],
         threads: [...before.threads, thread],
         messages: [...before.messages, ...branchMessages],
         memories: [...before.memories, ...copiedMemories],
@@ -240,14 +280,25 @@ extension DataManagement on AppController {
 
   Future<void> deleteCharacter(String characterId) async {
     final before = _snapshot.data;
-    final relationshipIds = before.relationships
+    final characterRelationshipIds = before.relationships
         .where((r) => r.characterId == characterId)
         .map((r) => r.id)
         .toSet();
     final threadIds = before.threads
-        .where((t) => relationshipIds.contains(t.relationshipId))
+        .where(
+          (t) =>
+              characterRelationshipIds.contains(t.relationshipId) ||
+              t.participantIds.contains(characterId) ||
+              t.participantRelationshipIds.containsKey(characterId),
+        )
         .map((t) => t.id)
         .toSet();
+    final relationshipIds = <String>{...characterRelationshipIds};
+    for (final thread in before.threads) {
+      if (threadIds.contains(thread.id)) {
+        relationshipIds.addAll(thread.participantRelationshipIds.values);
+      }
+    }
     for (final id in threadIds) {
       _invalidateThread(id);
     }

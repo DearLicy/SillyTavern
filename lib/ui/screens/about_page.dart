@@ -87,9 +87,9 @@ class AboutPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 _RoadmapRow(
-                  version: 'V2.3.1',
+                  version: 'V2.3.2',
                   text:
-                      '角色卡字段完整编辑、Quick Replies、世界书、Prompt Manager、正则、记忆与多模型聊天',
+                      '角色卡字段完整编辑、Quick Replies、群聊分支、世界书、Prompt Manager、正则、记忆与多模型聊天',
                 ),
                 _RoadmapRow(
                   version: 'V2.3 NEXT',

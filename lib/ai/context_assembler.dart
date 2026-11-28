@@ -103,10 +103,7 @@ class ContextAssembler {
     final participantRelationships = <Relationship>[];
     if (thread.type == ThreadType.group) {
       for (final member in groupCharacters) {
-        final rel = data.relationshipForCharacter(
-          member.id,
-          personaId: relationship.personaId,
-        );
+        final rel = data.relationshipForThreadParticipant(thread, member.id);
         if (rel != null) participantRelationships.add(rel);
       }
     }
@@ -188,16 +185,17 @@ class ContextAssembler {
     var macroVariables = systemMacro.variables;
     final beforeHistoryBlocks = <PromptMessage>[];
     final depthBlocks = <int, List<PromptMessage>>{};
-    final orderedBlocks = data.settings.prompts.blocks
-        .where(
-          (block) =>
-              block.enabled &&
-              block.content.trim().isNotEmpty &&
-              (block.position == PromptInjectionPosition.beforeHistory ||
-                  block.position == PromptInjectionPosition.atDepth),
-        )
-        .toList()
-      ..sort((a, b) => a.order.compareTo(b.order));
+    final orderedBlocks =
+        data.settings.prompts.blocks
+            .where(
+              (block) =>
+                  block.enabled &&
+                  block.content.trim().isNotEmpty &&
+                  (block.position == PromptInjectionPosition.beforeHistory ||
+                      block.position == PromptInjectionPosition.atDepth),
+            )
+            .toList()
+          ..sort((a, b) => a.order.compareTo(b.order));
     for (final block in orderedBlocks) {
       final expanded = MacroEngine.expand(block.content, macroVariables);
       macroVariables = expanded.variables;
@@ -533,10 +531,11 @@ class ContextAssembler {
       ContentLevel.mature => '当前内容级别为 Mature：允许成熟主题与情感张力，但不把成人内容当作默认目标。',
       ContentLevel.nsfw => '当前内容级别为 NSFW：只允许明确成年、自愿的虚构角色互动；任何一方撤回同意时立即停止。',
     };
-    final orderedBlocks = data.settings.prompts.blocks
-        .where((block) => block.enabled && block.content.trim().isNotEmpty)
-        .toList()
-      ..sort((a, b) => a.order.compareTo(b.order));
+    final orderedBlocks =
+        data.settings.prompts.blocks
+            .where((block) => block.enabled && block.content.trim().isNotEmpty)
+            .toList()
+          ..sort((a, b) => a.order.compareTo(b.order));
     String blockText(PromptInjectionPosition position) => orderedBlocks
         .where((block) => block.position == position)
         .map(

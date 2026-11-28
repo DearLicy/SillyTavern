@@ -323,6 +323,110 @@ void main() {
   });
 
   test(
+    'group branch isolates participant relationships and memories',
+    () async {
+      final seed = buildSeedData();
+      final now = DateTime.now().subtract(const Duration(minutes: 4));
+      final group = ChatThread(
+        id: 'thread_group_qa',
+        relationshipId: 'rel_gu',
+        type: ThreadType.group,
+        title: '顾言、沈砚 · 群聊',
+        updatedAt: now,
+        participantIds: const ['char_gu', 'char_shen'],
+      );
+      final first = Message(
+        id: 'group_msg_1',
+        threadId: group.id,
+        senderId: 'owner',
+        senderName: seed.owner.displayName,
+        text: '你们今天都在吗？',
+        createdAt: now,
+      );
+      final second = Message(
+        id: 'group_msg_2',
+        threadId: group.id,
+        senderId: 'char_shen',
+        senderName: '沈砚',
+        text: '在。药吃了吗？',
+        createdAt: now.add(const Duration(minutes: 1)),
+        fromAi: true,
+      );
+      final sharedMemory = MemoryItem(
+        id: 'group_memory_qa',
+        relationshipId: 'rel_shen',
+        type: MemoryType.experience,
+        title: '群聊里的约定',
+        content: '沈砚在群聊里提醒过用户按时吃药。',
+        createdAt: now,
+        sourceThreadId: group.id,
+        sourceMessageId: first.id,
+        pinned: true,
+      );
+      final data = seed.copyWith(
+        threads: [...seed.threads, group],
+        messages: [...seed.messages, first, second],
+        memories: [...seed.memories, sharedMemory],
+      );
+      final store = FakeStore(data);
+      final controller = await _start(store);
+
+      final branch = await controller.branchFromMessage(group.id, second.id);
+      final result = store.data!;
+      expect(branch.type, ThreadType.group);
+      expect(branch.participantIds, group.participantIds);
+      expect(branch.participantRelationshipIds.keys, {'char_gu', 'char_shen'});
+      expect(
+        result.messages.where((message) => message.threadId == branch.id),
+        hasLength(2),
+      );
+      final branchShenId = branch.participantRelationshipIds['char_shen']!;
+      final branchGuId = branch.participantRelationshipIds['char_gu']!;
+      expect(branchShenId, isNot('rel_shen'));
+      expect(branchGuId, isNot('rel_gu'));
+      expect(
+        result.relationships.where(
+          (relationship) =>
+              relationship.id == branchShenId || relationship.id == branchGuId,
+        ),
+        hasLength(2),
+      );
+      final copiedMemory = result.memories.firstWhere(
+        (memory) =>
+            memory.relationshipId == branchShenId && memory.title == '群聊里的约定',
+      );
+      expect(copiedMemory.sourceThreadId, branch.id);
+      expect(
+        copiedMemory.sourceMessageId,
+        result.messages
+            .firstWhere(
+              (message) =>
+                  message.threadId == branch.id && message.text == '你们今天都在吗？',
+            )
+            .id,
+      );
+      final bundle = const ContextAssembler().assemble(
+        data: result,
+        thread: branch,
+        userInput: '药和群聊约定还记得吗？',
+        now: now,
+      );
+      expect(bundle.messages.first.content, contains('沈砚在群聊里提醒过用户按时吃药。'));
+
+      await controller.deleteCharacter('char_shen');
+      final cleaned = store.data!;
+      expect(cleaned.threads.any((thread) => thread.id == branch.id), isFalse);
+      expect(
+        cleaned.relationships.any(
+          (relationship) =>
+              relationship.id == branchShenId || relationship.id == branchGuId,
+        ),
+        isFalse,
+      );
+    },
+  );
+
+  test(
     'delete character cascades all owned records but not other relationships or personas',
     () async {
       final store = FakeStore(_fixture());

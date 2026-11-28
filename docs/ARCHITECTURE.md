@@ -47,6 +47,8 @@ Flutter 负责 Android、iOS、Web 的主 UI 与产品交互。Kotlin/Swift 承�
 
 `ChatThread` 支持参与者列表、消息分支、滚动摘要、宏变量与群聊。所有角色卡都会保存为标准 Character Card V2 字段，旧版自定义字段继续兼容读取。
 
+群聊分支在 `ChatThread.participantRelationshipIds` 中保存参与者到独立关系的映射。旧群聊没有该字段时，运行时按当前人设查找参与者关系；分支群聊则只读取复制后的关系和记忆，避免回写源会话。
+
 ## Quick Replies
 
 `QuickReplyConfig` 保存在 `AppSettings` 中，包含多个集合与当前集合 ID。集合和条目只保存声明式文本、显示状态与顺序。导入器同时接受 SillyTavern v2 `qrList` 和旧版 `quickReplySlots`，并对集合数、条目数、名称、标题和正文设置上限。

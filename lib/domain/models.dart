@@ -498,6 +498,7 @@ class ChatThread {
     this.pinned = false,
     this.muted = false,
     this.participantIds = const [],
+    this.participantRelationshipIds = const {},
     this.contextMemo = '',
     this.contextMemoUpdatedAt,
     this.summarizedThroughMessageId,
@@ -516,6 +517,10 @@ class ChatThread {
   final bool pinned;
   final bool muted;
   final List<String> participantIds;
+
+  /// Per-participant relationship binding for group branches. Older group
+  /// chats leave this empty and fall back to the active persona relationship.
+  final Map<String, String> participantRelationshipIds;
 
   /// Rolling, locally persisted narrative memory for this conversation only.
   final String contextMemo;
@@ -539,6 +544,7 @@ class ChatThread {
     bool? pinned,
     bool? muted,
     List<String>? participantIds,
+    Map<String, String>? participantRelationshipIds,
     String? contextMemo,
     DateTime? contextMemoUpdatedAt,
     bool clearContextMemoUpdatedAt = false,
@@ -558,6 +564,8 @@ class ChatThread {
     pinned: pinned ?? this.pinned,
     muted: muted ?? this.muted,
     participantIds: participantIds ?? this.participantIds,
+    participantRelationshipIds:
+        participantRelationshipIds ?? this.participantRelationshipIds,
     contextMemo: contextMemo ?? this.contextMemo,
     contextMemoUpdatedAt: clearContextMemoUpdatedAt
         ? null
@@ -581,6 +589,7 @@ class ChatThread {
     'pinned': pinned,
     'muted': muted,
     'participantIds': participantIds,
+    'participantRelationshipIds': participantRelationshipIds,
     'contextMemo': contextMemo,
     'contextMemoUpdatedAt': contextMemoUpdatedAt?.toIso8601String(),
     'summarizedThroughMessageId': summarizedThroughMessageId,
@@ -606,6 +615,11 @@ class ChatThread {
     participantIds:
         (json['participantIds'] as List?)?.map((e) => e.toString()).toList() ??
         const [],
+    participantRelationshipIds: json['participantRelationshipIds'] is Map
+        ? Map<String, dynamic>.from(
+            json['participantRelationshipIds'] as Map,
+          ).map((key, value) => MapEntry(key, value?.toString() ?? ''))
+        : const {},
     contextMemo: json['contextMemo'] as String? ?? '',
     contextMemoUpdatedAt: DateTime.tryParse(
       json['contextMemoUpdatedAt'] as String? ?? '',
@@ -1667,6 +1681,23 @@ class AppData {
       fallback ??= relationship;
     }
     return fallback;
+  }
+
+  /// Resolves the relationship belonging to a participant of a specific
+  /// group thread. Branches store explicit mappings so their copied memories
+  /// stay isolated from the source chat.
+  Relationship? relationshipForThreadParticipant(
+    ChatThread thread,
+    String characterId,
+  ) {
+    final mappedId = thread.participantRelationshipIds[characterId];
+    if (mappedId != null) {
+      for (final relationship in relationships) {
+        if (relationship.id == mappedId) return relationship;
+      }
+    }
+    final host = relationshipForThread(thread);
+    return relationshipForCharacter(characterId, personaId: host?.personaId);
   }
 
   ChatThread? threadForRelationship(String relationshipId) {
