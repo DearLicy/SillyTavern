@@ -87,10 +87,14 @@ class AboutPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 _RoadmapRow(
-                  version: 'V2.3.0',
-                  text: '角色卡、世界书、Prompt Manager、Quick Replies、正则、记忆与多模型聊天',
+                  version: 'V2.3.1',
+                  text:
+                      '角色卡字段完整编辑、Quick Replies、世界书、Prompt Manager、正则、记忆与多模型聊天',
                 ),
-                _RoadmapRow(version: 'V2.3 NEXT', text: '标签文件夹、群聊管理与角色卡字段完整编辑'),
+                _RoadmapRow(
+                  version: 'V2.3 NEXT',
+                  text: '标签文件夹、群聊管理与更多 SillyTavern 导入兼容',
+                ),
                 _RoadmapRow(
                   version: 'V2.4',
                   text: '原生 TTS/ASR 体验、图片角色卡与移动端多模态优化',

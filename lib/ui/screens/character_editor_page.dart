@@ -10,6 +10,8 @@ import '../../application/app_controller.dart';
 import '../../domain/models.dart';
 import '../components/dt_detail_page.dart';
 import '../components/dt_controls.dart';
+import '../components/dt_edit_sheet.dart';
+import '../components/dt_sheet.dart';
 
 class CharacterEditorPage extends ConsumerStatefulWidget {
   const CharacterEditorPage({super.key, required this.characterId});
@@ -36,6 +38,8 @@ class _CharacterEditorPageState extends ConsumerState<CharacterEditorPage> {
   late final TextEditingController _personalPreferences;
   late final TextEditingController _greeting;
   late final TextEditingController _tags;
+  late final TextEditingController _creator;
+  late List<String> _alternateGreetings;
   String? _existingId;
   late final String _draftId = 'char_${const Uuid().v4()}';
   int _color = 0xFF4F7DF3;
@@ -73,6 +77,11 @@ class _CharacterEditorPageState extends ConsumerState<CharacterEditorPage> {
     );
     _greeting = TextEditingController(text: existing?.greeting ?? '');
     _tags = TextEditingController(text: existing?.tags.join('、') ?? '');
+    _creator = TextEditingController(text: existing?.creator ?? '');
+    _alternateGreetings = [
+      for (final greeting in existing?.alternateGreetings ?? const <String>[])
+        if (greeting.trim().isNotEmpty) greeting.trim(),
+    ];
     _avatarReference = existing?.avatarReference;
     _color = existing?.avatarColor ?? 0xFF4F7DF3;
   }
@@ -94,10 +103,83 @@ class _CharacterEditorPageState extends ConsumerState<CharacterEditorPage> {
       _personalPreferences,
       _greeting,
       _tags,
+      _creator,
     ]) {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _editAlternateGreeting({int? index}) async {
+    final existing = index == null ? '' : _alternateGreetings[index];
+    await showDtEditSheet(
+      context: context,
+      title: index == null ? '添加备选开场' : '编辑备选开场',
+      description: '备选开场只会在新建对话时出现，不会修改已有聊天记录。',
+      actionLabel: index == null ? '添加开场' : '保存开场',
+      initialText: existing,
+      onSubmit: (text) async {
+        final greeting = text.trim();
+        if (greeting.isEmpty) throw StateError('备选开场不能为空。');
+        if (greeting.length > 4000) throw StateError('单条备选开场不能超过 4000 个字符。');
+        if (index == null && _alternateGreetings.length >= 20) {
+          throw StateError('最多添加 20 条备选开场。');
+        }
+        if (!mounted) return;
+        setState(() {
+          if (index == null) {
+            _alternateGreetings = [..._alternateGreetings, greeting];
+          } else {
+            final next = [..._alternateGreetings];
+            next[index] = greeting;
+            _alternateGreetings = next;
+          }
+        });
+      },
+    );
+  }
+
+  Future<void> _deleteAlternateGreeting(int index) async {
+    final confirmed = await showDtSheet<bool>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '删除备选开场？',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 10),
+              const Text('只会删除这条备选开场，不会删除主开场白或已有会话。'),
+              const SizedBox(height: 18),
+              DtButton(
+                label: '删除',
+                variant: DtButtonVariant.danger,
+                onPressed: () => Navigator.of(sheetContext).pop(true),
+              ),
+              const SizedBox(height: 6),
+              DtButton(
+                label: '取消',
+                variant: DtButtonVariant.ghost,
+                onPressed: () => Navigator.of(sheetContext).pop(false),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _alternateGreetings = [
+        for (var i = 0; i < _alternateGreetings.length; i++)
+          if (i != index) _alternateGreetings[i],
+      ];
+    });
   }
 
   @override
@@ -220,6 +302,15 @@ class _CharacterEditorPageState extends ConsumerState<CharacterEditorPage> {
                 ),
                 const SizedBox(height: 12),
                 DtTextField(
+                  key: const ValueKey('character-creator'),
+                  controller: _creator,
+                  decoration: const InputDecoration(
+                    labelText: '作者',
+                    hintText: '角色卡 creator 字段，可留空',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DtTextField(
                   controller: _creatorNotes,
                   minLines: 2,
                   maxLines: 5,
@@ -256,6 +347,71 @@ class _CharacterEditorPageState extends ConsumerState<CharacterEditorPage> {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          DtSurface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '备选开场',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text('新建对话时可选择，最多 20 条'),
+                        ],
+                      ),
+                    ),
+                    DtIconButton(
+                      icon: Icons.add_rounded,
+                      tooltip: _alternateGreetings.length >= 20
+                          ? '最多 20 条备选开场'
+                          : '添加备选开场',
+                      soft: true,
+                      onTap: _alternateGreetings.length >= 20
+                          ? null
+                          : _editAlternateGreeting,
+                    ),
+                  ],
+                ),
+                if (_alternateGreetings.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 14),
+                    child: Text(
+                      '暂无备选开场。主开场白仍会照常用于新对话。',
+                      style: TextStyle(fontSize: 13, height: 1.55),
+                    ),
+                  )
+                else ...[
+                  const SizedBox(height: 10),
+                  for (
+                    var index = 0;
+                    index < _alternateGreetings.length;
+                    index++
+                  )
+                    DtSettingRow(
+                      icon: Icons.format_quote_rounded,
+                      title: '备选开场 ${index + 1}',
+                      subtitle: _alternateGreetings[index],
+                      onTap: () => _editAlternateGreeting(index: index),
+                      trailing: DtIconButton(
+                        icon: Icons.delete_outline_rounded,
+                        tooltip: '删除备选开场',
+                        onTap: () => _deleteAlternateGreeting(index),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
           const SizedBox(height: 18),
           DtButton(
             label: _existingId == null ? '创建并开始对话' : '保存角色',
@@ -271,12 +427,6 @@ class _CharacterEditorPageState extends ConsumerState<CharacterEditorPage> {
               }
               final controller = ref.read(appControllerProvider.notifier);
               final id = _existingId ?? _draftId;
-              final prior = ref
-                  .read(appControllerProvider)
-                  .data
-                  .characters
-                  .where((item) => item.id == id)
-                  .firstOrNull;
               final character = Character(
                 id: id,
                 avatarReference: _avatarReference,
@@ -301,8 +451,10 @@ class _CharacterEditorPageState extends ConsumerState<CharacterEditorPage> {
                     .map((e) => e.trim())
                     .where((e) => e.isNotEmpty)
                     .toList(),
-                alternateGreetings: prior?.alternateGreetings ?? const [],
-                creator: prior?.creator ?? '',
+                alternateGreetings: List<String>.unmodifiable(
+                  _alternateGreetings,
+                ),
+                creator: _creator.text.trim(),
               );
               setState(() {
                 _saveStatus = DtButtonStatus.loading;

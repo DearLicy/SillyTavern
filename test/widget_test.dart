@@ -109,6 +109,8 @@ void main() {
       scenario: '雨夜里的公寓。',
       exampleDialogue: '{{user}}: 在吗？\n{{char}}: 在。',
       postHistoryInstructions: '不要总结对话。',
+      alternateGreetings: const ['雨停了，要出去走走吗？'],
+      creator: '某作者',
     );
     final container = await start(
       tester,
@@ -123,11 +125,129 @@ void main() {
     expect(find.text('场景'), findsOneWidget);
     expect(find.text('雨夜里的公寓。'), findsOneWidget);
     expect(find.text('对话示例'), findsOneWidget);
+    expect(find.textContaining('某作者'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('角色后置指令'),
+      320,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('角色后置指令'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('备选开场'),
+      320,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('备选开场'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     container.dispose();
   });
+
+  testWidgets('character editor edits creator and alternate greetings', (
+    tester,
+  ) async {
+    final fixture = buildSeedData();
+    final container = await start(
+      tester,
+      fixture.copyWith(settings: fixture.settings.copyWith(ageConfirmed: true)),
+    );
+    container.read(appRouterProvider).push('/character-editor/char_gu');
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byTooltip('添加备选开场'),
+      500,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byTooltip('添加备选开场'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('dt-edit-sheet-input')),
+      '雨停了，要出去走走吗？',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('dt-edit-sheet-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('备选开场 1'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('character-creator')),
+      '测试作者',
+    );
+    await tester.scrollUntilVisible(
+      find.text('保存角色'),
+      500,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存角色'));
+    await tester.pumpAndSettle();
+
+    final saved = container
+        .read(appControllerProvider)
+        .data
+        .characters
+        .firstWhere((character) => character.id == 'char_gu');
+    expect(saved.creator, '测试作者');
+    expect(saved.alternateGreetings, ['雨停了，要出去走走吗？']);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
+  });
+
+  testWidgets(
+    'character editor deletes an alternate greeting after confirmation',
+    (tester) async {
+      final fixture = buildSeedData();
+      final character = fixture.characters.first.copyWith(
+        alternateGreetings: const ['临时开场'],
+      );
+      final container = await start(
+        tester,
+        fixture.copyWith(
+          characters: [character, ...fixture.characters.skip(1)],
+          settings: fixture.settings.copyWith(ageConfirmed: true),
+        ),
+      );
+      container.read(appRouterProvider).push('/character-editor/char_gu');
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.byTooltip('删除备选开场'),
+        500,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -220));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('删除备选开场'));
+      await tester.pumpAndSettle();
+      expect(find.text('删除备选开场？'), findsOneWidget);
+      await tester.tap(find.text('删除'));
+      await tester.pumpAndSettle();
+      expect(find.text('备选开场 1'), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('保存角色'),
+        500,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存角色'));
+      await tester.pumpAndSettle();
+
+      final saved = container
+          .read(appControllerProvider)
+          .data
+          .characters
+          .firstWhere((character) => character.id == 'char_gu');
+      expect(saved.alternateGreetings, isEmpty);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      container.dispose();
+    },
+  );
 
   testWidgets(
     'first adult confirmation opens a clean SillyTavern home without tabs',

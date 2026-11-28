@@ -78,6 +78,13 @@ GitHub Pages 发布 `build/web`。Web 是完整 BYOK 客户端，但受浏览器
 - Web 字体同时注册到 Flutter `FontManifest` 与 CSS WOFF2，修复 CanvasKit 局部中文字符显示为方框的问题。
 - 全量 `flutter analyze` 与 `flutter test` 通过后交付。
 
+## V2.3.1：角色卡字段完整编辑
+
+- 角色编辑器新增作者字段编辑与备选开场增删改；
+- 备选开场限制为 20 条、单条 4000 字符，删除需要确认；
+- 备选开场仍只用于新建对话，不会覆盖已有聊天；
+- Character Card V2 的 `creator` 与 `alternate_greetings` 可以完整往返保存。
+
 ## 历史兼容
 
 - 旧 V2 数据中的角色、会话、消息、记忆、世界书与附件继续读取。

@@ -113,6 +113,7 @@ class _EditSheetState extends State<_EditSheet> {
             if (widget.initialText != null) ...[
               const SizedBox(height: 14),
               DtTextField(
+                key: const ValueKey('dt-edit-sheet-input'),
                 controller: _text,
                 minLines: 3,
                 maxLines: 7,
@@ -132,6 +133,7 @@ class _EditSheetState extends State<_EditSheet> {
               ),
             const SizedBox(height: 16),
             DtButton(
+              key: const ValueKey('dt-edit-sheet-submit'),
               label: widget.actionLabel,
               loadingText: '正在处理…',
               successText: '已完成',

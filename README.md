@@ -31,6 +31,7 @@ SillyTavern APP 不是通用 AI 助手，也不是乙女/梦女社交产品。�
   <img src="assets/screenshots/05-chat.png" width="180" alt="全屏角色聊天" />
   <img src="assets/screenshots/06-prompt-manager.png" width="180" alt="Prompt Manager 提示词块管理" />
   <img src="assets/screenshots/07-quick-replies.png" width="180" alt="Quick Replies 快速回复管理" />
+  <img src="assets/screenshots/08-character-fields.png" width="180" alt="角色卡备选开场编辑" />
 </div>
 
 ## 手机端结构
@@ -57,7 +58,7 @@ SillyTavern APP 不是通用 AI 助手，也不是乙女/梦女社交产品。�
 | 会话首页 | ✅ | 最近会话、置顶、免打扰、未读、搜索、群聊 |
 | 角色库 | ✅ | 搜索、标签筛选、角色卡详情与编辑；用户人设可选 |
 | Character Card V2 | ✅ | JSON 导入导出；PNG `ccv3` / `chara` 元数据导入与 PNG 回写 |
-| 角色卡字段 | ✅ | description、personality、scenario、first message、alternate greetings、mes_example、system_prompt、post_history_instructions、creator notes、tags、内嵌 character_book |
+| 角色卡字段 | ✅ | description、personality、scenario、first message、alternate greetings、mes_example、system_prompt、post_history_instructions、creator notes、creator、tags、内嵌 character_book；备选开场与作者可编辑 |
 | 世界书 / World Info | ✅ | 主/次关键词、常驻、概率、扫描深度、单书上限、递归层数、排序、启用开关、插入深度与作者注记 |
 | Prompt Manager | ✅ | 命名提示词块、System/User/Assistant 角色、角色卡前后与历史深度注入、排序与启停；预设导入不再丢弃命名条目 |
 | Quick Replies | ✅ | 多集合、聊天输入栏快捷按钮、ST v2 / 旧版 Slot 导入导出、宏展开与安全命令子集 |

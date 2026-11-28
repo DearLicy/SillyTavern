@@ -156,7 +156,7 @@ class SettingsPage extends ConsumerWidget {
                   icon: Icons.route_outlined,
                   iconColor: DtColors.violet,
                   title: '版本路线',
-                  subtitle: 'V2.1 生活模拟 · V2.2 群聊 · V2.3 媒体',
+                  subtitle: 'V2.2 群聊 · V2.3 角色卡与 Quick Replies',
                   onTap: () => context.push('/about'),
                 ),
               ],
