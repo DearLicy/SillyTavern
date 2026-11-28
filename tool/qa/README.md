@@ -37,6 +37,8 @@ node tool/qa/compatible.e2e.cjs
 
 此流程在手机浅/深主题中依次验证：空流只向原供应商回退一次非流式请求 → 正常显示并落盘 → 流内错误显示原因为供应商异常 → 点击重试 → 恢复正文且不重复用户消息。同时检查配置的模型、鉴权、请求地址、不添加输出额度和不落入空消息；不会调用真实收费服务。
 
+Quick Replies 联动验收对应 `node tool/qa/quick_replies.e2e.cjs`：在手机浅深主题中用 `{{char}}`/`{{user}}` 宏插入、用 `/input` 替换草稿并发送，确认未知 `/trigger` 被拦截，最后检查快速回复管理页和本地落盘。
+
 供应商设置联动验收对应 `node tool/qa/provider.e2e.cjs`：更换地址后不复用旧 Key → 拉取 1500 个模型 → 搜索名称 → 选择保存 → 聊天使用刚保存的模型和 Key，浅深主题均检查无浏览器错误。
 
 默认检查 390/1440 两种宽度及浅/深主题。线上抽查可指定 `SILLYTAVERN_QA_WIDTHS=390`、`SILLYTAVERN_QA_THEMES=light`，弱网首屏等待可通过 `SILLYTAVERN_QA_STARTUP_TIMEOUT_MS` 调整。脚本等待实际画布和聊天控件，不以网络空闲或固定延时假定路由完成；失败时额外保存截图、可访问性树与请求路径。

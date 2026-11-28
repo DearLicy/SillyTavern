@@ -114,6 +114,16 @@ class AppDrawer extends ConsumerWidget {
                             },
                           ),
                           _DrawerRow(
+                            icon: Icons.quickreply_outlined,
+                            iconColor: const Color(0xFFE6A43B),
+                            title: '快速回复',
+                            subtitle: 'Quick Replies、命令导入与聊天快捷按钮',
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              context.push('/quick-replies');
+                            },
+                          ),
+                          _DrawerRow(
                             icon: Icons.psychology_alt_outlined,
                             iconColor: DtColors.mint,
                             title: '长期记忆',
@@ -189,7 +199,7 @@ class AppDrawer extends ConsumerWidget {
                             icon: Icons.info_outline_rounded,
                             iconColor: const Color(0xFF8090A8),
                             title: '关于 SillyTavern',
-                            subtitle: 'V2.2.0 · 本地 LLM 前端',
+                            subtitle: 'V2.3.0 · 本地 LLM 前端',
                             onTap: () {
                               Navigator.of(context).pop();
                               context.push('/about');

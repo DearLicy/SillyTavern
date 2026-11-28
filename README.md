@@ -4,7 +4,7 @@
 
 **A mobile-first, local-first SillyTavern-compatible LLM frontend**
 
-本地优先 · BYOK · 角色卡 · 世界书 · Prompt Manager · Android / iOS / Web
+本地优先 · BYOK · 角色卡 · 世界书 · Prompt Manager · Quick Replies · Android / iOS / Web
 
 [![CI](https://github.com/DearLicy/SillyTavern/actions/workflows/ci.yml/badge.svg)](https://github.com/DearLicy/SillyTavern/actions/workflows/ci.yml)
 [![Web Demo](https://img.shields.io/badge/Web-SillyTavern-5478f6)](https://dearlicy.github.io/SillyTavern/)
@@ -30,6 +30,7 @@ SillyTavern APP 不是通用 AI 助手，也不是乙女/梦女社交产品。�
   <img src="assets/screenshots/04-character-card.png" width="180" alt="角色卡详情" />
   <img src="assets/screenshots/05-chat.png" width="180" alt="全屏角色聊天" />
   <img src="assets/screenshots/06-prompt-manager.png" width="180" alt="Prompt Manager 提示词块管理" />
+  <img src="assets/screenshots/07-quick-replies.png" width="180" alt="Quick Replies 快速回复管理" />
 </div>
 
 ## 手机端结构
@@ -59,6 +60,7 @@ SillyTavern APP 不是通用 AI 助手，也不是乙女/梦女社交产品。�
 | 角色卡字段 | ✅ | description、personality、scenario、first message、alternate greetings、mes_example、system_prompt、post_history_instructions、creator notes、tags、内嵌 character_book |
 | 世界书 / World Info | ✅ | 主/次关键词、常驻、概率、扫描深度、单书上限、递归层数、排序、启用开关、插入深度与作者注记 |
 | Prompt Manager | ✅ | 命名提示词块、System/User/Assistant 角色、角色卡前后与历史深度注入、排序与启停；预设导入不再丢弃命名条目 |
+| Quick Replies | ✅ | 多集合、聊天输入栏快捷按钮、ST v2 / 旧版 Slot 导入导出、宏展开与安全命令子集 |
 | 正则与宏 | ✅ | 输入/输出正则、捕获组、局部变量；`{{char}}`、`{{user}}`、`{{getvar}}` 等宏 |
 | 长期记忆 | ✅ | 边界、固定项、相关事实检索；独立后台请求整理滚动摘要，不写入 UI 气泡 |
 | 聊天管理 | ✅ | 搜索、编辑、删除、批量删除、清空、重新开始、消息分支 |
@@ -77,6 +79,7 @@ SillyTavern APP 不是通用 AI 助手，也不是乙女/梦女社交产品。�
 - World Info / Lorebook 常用字段；
 - Chat Completion Preset；
 - Prompt Manager 命名条目、消息角色、注入位置与后置指令；
+- Quick Replies 多集合、`/insert`、`/input`、`/send` 安全命令与旧版 Slot 导入；
 - 用户 personas；
 - 正则脚本与聊天变量；
 - 群聊、消息分支与聊天记录管理；
@@ -148,7 +151,7 @@ flutter build ios --release --no-codesign
 
 所有临时文件、签名材料和调试输出放在仓库内 `.tmp/`，不使用系统 `/tmp`。GitHub Release 提供 Android APK、unsigned IPA、校验和与安装说明；完整流程见 [docs/RELEASE.md](docs/RELEASE.md)。
 
-Web 界面使用按应用文案裁剪的 WOFF2 字体。新增中文界面文案后，可用 `tool/update_web_font.sh /path/to/NotoSansSC-VF.ttf` 重新生成字库；完整字体仍由 Flutter Web 在遇到字库外字符时回退加载。
+Web 界面使用按应用文案裁剪的 WOFF2 字体。新增中文界面文案后，可用 `tool/update_web_font.sh /path/to/NotoSansSC-VF.ttf` 重新生成字库；脚本同时生成 Flutter 资源字体 `assets/fonts/SillyTavernUI.ttf`，避免 CanvasKit 只读取 CSS 字体造成缺字。字库外字符仍由 Flutter Web 的运行时字体回退加载。
 
 ## 路线图
 

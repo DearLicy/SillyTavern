@@ -10,12 +10,14 @@ import 'dart:convert';
 import '../ai/conversation_summary.dart';
 import '../ai/context_assembler.dart';
 import '../ai/group_speaker.dart';
+import '../ai/macro_engine.dart';
 import '../ai/repetition_guard.dart';
 import '../ai/regex_transformer.dart';
 import '../data/local_store.dart';
 import '../data/png_character_card.dart';
 import '../data/local_store_factory.dart';
 import '../data/provider_key_store.dart';
+import '../data/quick_reply_codec.dart';
 import '../data/initial_data.dart';
 import '../data/attachment_store.dart';
 import '../domain/models.dart';
@@ -29,6 +31,7 @@ part 'media_tools.dart';
 part 'world_book_management.dart';
 part 'character_card_management.dart';
 part 'prompt_management.dart';
+part 'quick_reply_management.dart';
 part 'portable_backup.dart';
 
 class ApplicationState {

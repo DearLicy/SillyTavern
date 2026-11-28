@@ -1115,6 +1115,140 @@ class PromptConfig {
   );
 }
 
+/// A globally available, declarative SillyTavern Quick Reply.
+///
+/// The message keeps SillyTavern's command form (for example `/send text`) so
+/// imported sets can be exported again. The mobile client only executes the
+/// documented safe subset; arbitrary slash commands and JavaScript never run.
+class QuickReplyItem {
+  const QuickReplyItem({
+    required this.id,
+    required this.label,
+    required this.message,
+    this.title = '',
+    this.enabled = true,
+    this.order = 0,
+  });
+
+  final String id;
+  final String label;
+  final String message;
+  final String title;
+  final bool enabled;
+  final int order;
+
+  QuickReplyItem copyWith({
+    String? label,
+    String? message,
+    String? title,
+    bool? enabled,
+    int? order,
+  }) => QuickReplyItem(
+    id: id,
+    label: label ?? this.label,
+    message: message ?? this.message,
+    title: title ?? this.title,
+    enabled: enabled ?? this.enabled,
+    order: order ?? this.order,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'label': label,
+    'message': message,
+    'title': title,
+    'enabled': enabled,
+    'order': order,
+  };
+
+  factory QuickReplyItem.fromJson(Map<String, dynamic> json) => QuickReplyItem(
+    id: json['id'] as String? ?? '',
+    label: json['label'] as String? ?? '',
+    message: json['message'] as String? ?? '',
+    title: json['title'] as String? ?? '',
+    enabled: json['enabled'] as bool? ?? true,
+    order: (json['order'] as num?)?.toInt() ?? 0,
+  );
+}
+
+class QuickReplySet {
+  const QuickReplySet({
+    required this.id,
+    required this.name,
+    this.items = const [],
+  });
+
+  final String id;
+  final String name;
+  final List<QuickReplyItem> items;
+
+  QuickReplySet copyWith({String? name, List<QuickReplyItem>? items}) =>
+      QuickReplySet(
+        id: id,
+        name: name ?? this.name,
+        items: items ?? this.items,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'items': items.map((item) => item.toJson()).toList(),
+  };
+
+  factory QuickReplySet.fromJson(Map<String, dynamic> json) => QuickReplySet(
+    id: json['id'] as String? ?? '',
+    name: json['name'] as String? ?? '未命名快速回复',
+    items:
+        (json['items'] as List?)
+            ?.whereType<Map>()
+            .map(
+              (item) =>
+                  QuickReplyItem.fromJson(Map<String, dynamic>.from(item)),
+            )
+            .toList() ??
+        const [],
+  );
+}
+
+class QuickReplyConfig {
+  const QuickReplyConfig({this.activeSetId = '', this.sets = const []});
+
+  final String activeSetId;
+  final List<QuickReplySet> sets;
+
+  QuickReplySet? get activeSet {
+    for (final set in sets) {
+      if (set.id == activeSetId) return set;
+    }
+    return sets.firstOrNull;
+  }
+
+  QuickReplyConfig copyWith({String? activeSetId, List<QuickReplySet>? sets}) =>
+      QuickReplyConfig(
+        activeSetId: activeSetId ?? this.activeSetId,
+        sets: sets ?? this.sets,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'activeSetId': activeSetId,
+    'sets': sets.map((set) => set.toJson()).toList(),
+  };
+
+  factory QuickReplyConfig.fromJson(Map<String, dynamic> json) =>
+      QuickReplyConfig(
+        activeSetId: json['activeSetId'] as String? ?? '',
+        sets:
+            (json['sets'] as List?)
+                ?.whereType<Map>()
+                .map(
+                  (set) =>
+                      QuickReplySet.fromJson(Map<String, dynamic>.from(set)),
+                )
+                .toList() ??
+            const [],
+      );
+}
+
 class AppSettings {
   const AppSettings({
     this.themeMode = AppThemeMode.system,
@@ -1124,6 +1258,7 @@ class AppSettings {
     this.provider = const ProviderConfig(),
     this.tools = const DeepSeekToolConfig(),
     this.prompts = const PromptConfig(),
+    this.quickReplies = const QuickReplyConfig(),
     this.contentCeiling = ContentLevel.mature,
   });
 
@@ -1134,6 +1269,7 @@ class AppSettings {
   final ProviderConfig provider;
   final DeepSeekToolConfig tools;
   final PromptConfig prompts;
+  final QuickReplyConfig quickReplies;
   final ContentLevel contentCeiling;
 
   AppSettings copyWith({
@@ -1144,6 +1280,7 @@ class AppSettings {
     ProviderConfig? provider,
     DeepSeekToolConfig? tools,
     PromptConfig? prompts,
+    QuickReplyConfig? quickReplies,
     ContentLevel? contentCeiling,
   }) => AppSettings(
     themeMode: themeMode ?? this.themeMode,
@@ -1153,6 +1290,7 @@ class AppSettings {
     provider: provider ?? this.provider,
     tools: tools ?? this.tools,
     prompts: prompts ?? this.prompts,
+    quickReplies: quickReplies ?? this.quickReplies,
     contentCeiling: contentCeiling ?? this.contentCeiling,
   );
 
@@ -1164,6 +1302,7 @@ class AppSettings {
     'provider': provider.toJson(),
     'tools': tools.toJson(),
     'prompts': prompts.toJson(),
+    'quickReplies': quickReplies.toJson(),
     'contentCeiling': contentCeiling.name,
   };
 
@@ -1183,6 +1322,9 @@ class AppSettings {
     ),
     prompts: PromptConfig.fromJson(
       Map<String, dynamic>.from(json['prompts'] as Map? ?? const {}),
+    ),
+    quickReplies: QuickReplyConfig.fromJson(
+      Map<String, dynamic>.from(json['quickReplies'] as Map? ?? const {}),
     ),
     contentCeiling: ContentLevel.fromName(json['contentCeiling'] as String?),
   );

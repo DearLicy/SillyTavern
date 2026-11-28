@@ -17,6 +17,7 @@ import '../../application/app_controller.dart';
 import '../../data/attachment_store.dart';
 import '../../domain/models.dart';
 import '../../domain/dialogue.dart';
+import '../../domain/quick_reply.dart';
 import 'package:forui/forui.dart';
 import '../components/dt_avatar.dart';
 import '../components/dt_controls.dart';
@@ -141,6 +142,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           greeting.trim(),
     ];
     final controller = ref.read(appControllerProvider.notifier);
+    final quickReplySet = data.settings.quickReplies.activeSet;
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -321,39 +323,98 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           _ChatComposer(
             controller: _textController,
             focusNode: _focusNode,
+            quickReplySet: quickReplySet,
             generating: state.generatingThreadId == thread.id,
-            onSend: () async {
-              if (_sending) return;
-              final text = _textController.text;
-              if (text.trim().isEmpty) return;
-              _sending = true;
-              final controller = ref.read(appControllerProvider.notifier);
-              final future = controller.sendMessage(
-                thread.id,
-                text,
-                searchWeb: _searchWeb,
-                onAccepted: () {
-                  if (!mounted) return;
-                  _sending = false;
-                  if (_textController.text == text) _textController.clear();
-                  _nearBottom = true;
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) _jumpToBottom(animated: false);
-                  });
-                },
-              );
-              await future;
-              if (!mounted) return;
-              _sending = false;
-            },
+            onSend: _sendDraft,
             onCancel: () =>
                 ref.read(appControllerProvider.notifier).interruptGeneration(),
             onMore: () => _showMoreActions(context, relationship),
             onVoice: _voiceInput,
+            onQuickReply: _applyQuickReply,
+            onManageQuickReplies: () => context.push('/quick-replies'),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _sendDraft() =>
+      _sendText(_textController.text, clearDraftIfMatches: true);
+
+  Future<void> _sendText(
+    String text, {
+    required bool clearDraftIfMatches,
+  }) async {
+    if (_sending || text.trim().isEmpty) return;
+    _sending = true;
+    final controller = ref.read(appControllerProvider.notifier);
+    final future = controller.sendMessage(
+      widget.threadId,
+      text,
+      searchWeb: _searchWeb,
+      onAccepted: () {
+        if (!mounted) return;
+        _sending = false;
+        if (clearDraftIfMatches && _textController.text == text) {
+          _textController.clear();
+        }
+        _nearBottom = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _jumpToBottom(animated: false);
+        });
+      },
+    );
+    await future;
+    if (mounted) _sending = false;
+  }
+
+  Future<void> _applyQuickReply(QuickReplyItem item) async {
+    final command = QuickReplyCommand.parse(item.message);
+    if (!command.supported) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '快捷回复 /${command.command} 包含未支持的 Slash Command，不会执行。可进入管理页改成普通文本。',
+          ),
+        ),
+      );
+      return;
+    }
+    final text = ref
+        .read(appControllerProvider.notifier)
+        .expandQuickReplyTemplate(widget.threadId, command.text);
+    if (text.trim().isEmpty) return;
+    switch (command.mode) {
+      case QuickReplyMode.send:
+        await _sendText(text, clearDraftIfMatches: false);
+      case QuickReplyMode.replace:
+        _textController.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+        _focusNode.requestFocus();
+      case QuickReplyMode.insert:
+        _insertIntoDraft(text);
+      case QuickReplyMode.unsupported:
+        break;
+    }
+  }
+
+  void _insertIntoDraft(String inserted) {
+    final value = _textController.value;
+    final selection = value.selection;
+    final start = selection.isValid
+        ? selection.start.clamp(0, value.text.length)
+        : value.text.length;
+    final end = selection.isValid
+        ? selection.end.clamp(start, value.text.length)
+        : value.text.length;
+    final text = value.text.replaceRange(start, end, inserted);
+    _textController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: start + inserted.length),
+    );
+    _focusNode.requestFocus();
   }
 
   String _timeLabel(DateTime value) {
@@ -506,6 +567,16 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 onTap: () {
                   Navigator.pop(context);
                   context.push('/memory/${relationship.id}');
+                },
+              ),
+              DtSettingRow(
+                icon: Icons.quickreply_outlined,
+                iconColor: const Color(0xFFE6A43B),
+                title: '管理快速回复',
+                subtitle: '导入 SillyTavern Quick Replies 或编辑当前集合',
+                onTap: () {
+                  Navigator.pop(context);
+                  context.push('/quick-replies');
                 },
               ),
             ],
@@ -1425,20 +1496,26 @@ class _ChatComposer extends StatelessWidget {
   const _ChatComposer({
     required this.controller,
     required this.focusNode,
+    required this.quickReplySet,
     required this.generating,
     required this.onSend,
     required this.onCancel,
     required this.onMore,
     required this.onVoice,
+    required this.onQuickReply,
+    required this.onManageQuickReplies,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
+  final QuickReplySet? quickReplySet;
   final bool generating;
   final VoidCallback onSend;
   final VoidCallback onCancel;
   final VoidCallback onMore;
   final VoidCallback onVoice;
+  final ValueChanged<QuickReplyItem> onQuickReply;
+  final VoidCallback onManageQuickReplies;
 
   @override
   Widget build(BuildContext context) {
@@ -1447,53 +1524,165 @@ class _ChatComposer extends StatelessWidget {
       color: dark ? DtColors.darkSurface : DtColors.surface,
       child: SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        minimum: const EdgeInsets.fromLTRB(0, 6, 0, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            DtIconButton(icon: Icons.mic_none, tooltip: '语音输入', onTap: onVoice),
-            DtIconButton(icon: FIcons.plus, tooltip: '更多功能', onTap: onMore),
-            Expanded(
-              child: DtTextField(
-                controller: controller,
-                focusNode: focusNode,
-                minLines: 1,
-                maxLines: 5,
-                textInputAction: TextInputAction.newline,
-                decoration: const InputDecoration(
-                  hintText: '说点什么……',
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
+            if (quickReplySet != null &&
+                quickReplySet!.items.any((item) => item.enabled))
+              SizedBox(
+                height: 36,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  itemCount:
+                      quickReplySet!.items
+                          .where((item) => item.enabled)
+                          .length +
+                      1,
+                  separatorBuilder: (_, _) => const SizedBox(width: 7),
+                  itemBuilder: (context, index) {
+                    final items = [...quickReplySet!.items]
+                      ..sort((a, b) => a.order.compareTo(b.order));
+                    final visible = items
+                        .where((item) => item.enabled)
+                        .toList(growable: false);
+                    if (index == visible.length) {
+                      return Tooltip(
+                        message: '管理快速回复',
+                        child: DtPressable(
+                          onTap: onManageQuickReplies,
+                          semanticLabel: '管理快速回复',
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: dark
+                                  ? DtColors.darkElevated
+                                  : DtColors.surfaceMuted,
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: const Icon(Icons.tune_rounded, size: 18),
+                          ),
+                        ),
+                      );
+                    }
+                    final item = visible[index];
+                    final command = QuickReplyCommand.parse(item.message);
+                    return Tooltip(
+                      message: item.title.trim().isEmpty
+                          ? item.message
+                          : item.title,
+                      child: DtPressable(
+                        key: ValueKey('quick-reply-${item.id}'),
+                        onTap: () => onQuickReply(item),
+                        semanticLabel: '快捷回复 ${item.label}',
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 190),
+                          padding: const EdgeInsets.symmetric(horizontal: 11),
+                          decoration: BoxDecoration(
+                            color: command.mode == QuickReplyMode.unsupported
+                                ? DtColors.coral.withValues(alpha: 0.09)
+                                : DtColors.brand.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: command.mode == QuickReplyMode.unsupported
+                                  ? DtColors.coral.withValues(alpha: 0.25)
+                                  : DtColors.brand.withValues(alpha: 0.2),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                command.mode == QuickReplyMode.unsupported
+                                    ? Icons.code_off_rounded
+                                    : Icons.bolt_rounded,
+                                size: 15,
+                                color:
+                                    command.mode == QuickReplyMode.unsupported
+                                    ? DtColors.coral
+                                    : DtColors.brand,
+                              ),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  item.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
-            ),
-            const SizedBox(width: 4),
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: controller,
-              builder: (context, value, _) {
-                final empty = value.text.trim().isEmpty;
-                return DtIconButton(
-                  icon: generating
-                      ? empty
-                            ? Icons.stop_rounded
-                            : FIcons.send
-                      : FIcons.send,
-                  tooltip: generating
-                      ? empty
-                            ? '停止生成'
-                            : '发送并打断当前回复'
-                      : '发送',
-                  onTap: generating
-                      ? empty
-                            ? onCancel
-                            : onSend
-                      : empty
-                      ? null
-                      : onSend,
-                );
-              },
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 8, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  DtIconButton(
+                    icon: Icons.mic_none,
+                    tooltip: '语音输入',
+                    onTap: onVoice,
+                  ),
+                  DtIconButton(
+                    icon: FIcons.plus,
+                    tooltip: '更多功能',
+                    onTap: onMore,
+                  ),
+                  Expanded(
+                    child: DtTextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      minLines: 1,
+                      maxLines: 5,
+                      textInputAction: TextInputAction.newline,
+                      decoration: const InputDecoration(
+                        hintText: '说点什么……',
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: controller,
+                    builder: (context, value, _) {
+                      final empty = value.text.trim().isEmpty;
+                      return DtIconButton(
+                        icon: generating
+                            ? empty
+                                  ? Icons.stop_rounded
+                                  : FIcons.send
+                            : FIcons.send,
+                        tooltip: generating
+                            ? empty
+                                  ? '停止生成'
+                                  : '发送并打断当前回复'
+                            : '发送',
+                        onTap: generating
+                            ? empty
+                                  ? onCancel
+                                  : onSend
+                            : empty
+                            ? null
+                            : onSend,
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
           ],
         ),

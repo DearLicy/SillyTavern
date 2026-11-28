@@ -1,7 +1,7 @@
 name: sillytavern_app
 description: "SillyTavern APP：LLM 前端，面向角色扮演与 AI 互动。"
 publish_to: 'none'
-version: 2.2.0+14
+version: 2.3.0+15
 
 environment:
   sdk: ^3.9.0
@@ -38,5 +38,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: SillyTavernUI
+      fonts:
+        - asset: assets/fonts/SillyTavernUI.ttf
   assets:
     - assets/brand/app_icon_1024.png

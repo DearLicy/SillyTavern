@@ -19,6 +19,7 @@ import '../ui/screens/profile_edit_page.dart';
 import '../ui/screens/prompt_blocks_page.dart';
 import '../ui/screens/prompt_rules_page.dart';
 import '../ui/screens/provider_page.dart';
+import '../ui/screens/quick_replies_page.dart';
 import '../ui/screens/safety_page.dart';
 import '../ui/screens/settings_page.dart';
 import '../ui/screens/tool_settings_page.dart';
@@ -106,6 +107,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/prompt-blocks',
         builder: (context, state) => const PromptBlocksPage(),
+      ),
+      GoRoute(
+        path: '/quick-replies',
+        builder: (context, state) => const QuickRepliesPage(),
       ),
       GoRoute(
         path: '/tools',

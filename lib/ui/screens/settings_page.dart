@@ -72,6 +72,16 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 const Divider(indent: 62),
                 DtSettingRow(
+                  icon: Icons.quickreply_outlined,
+                  iconColor: const Color(0xFFE6A43B),
+                  title: '快速回复',
+                  subtitle: settings.quickReplies.sets.isEmpty
+                      ? 'SillyTavern Quick Replies、导入与聊天快捷按钮'
+                      : '${settings.quickReplies.sets.length} 个集合 · ${settings.quickReplies.activeSet?.items.length ?? 0} 条当前条目',
+                  onTap: () => context.push('/quick-replies'),
+                ),
+                const Divider(indent: 62),
+                DtSettingRow(
                   icon: Icons.menu_book_outlined,
                   iconColor: DtColors.mint,
                   title: '世界书',

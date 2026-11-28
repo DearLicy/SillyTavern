@@ -72,6 +72,12 @@ GitHub Pages 发布 `build/web`。Web 是完整 BYOK 客户端，但受浏览器
 - 保留角色卡、世界书、Prompt Manager、Chat Completion Preset、正则、宏、记忆、群聊、分支、多模态、Search/OCR/ASR/TTS 与 BYOK。
 - 全量 `flutter analyze` 与 `flutter test` 通过后交付。
 
+## V2.3.0：Quick Replies 与字体稳定性
+
+- 新增 Quick Replies 多集合、聊天输入栏快捷按钮、SillyTavern v2/旧版 Slot 导入导出，以及 `/insert`、`/input`、`/send` 安全命令子集。
+- Web 字体同时注册到 Flutter `FontManifest` 与 CSS WOFF2，修复 CanvasKit 局部中文字符显示为方框的问题。
+- 全量 `flutter analyze` 与 `flutter test` 通过后交付。
+
 ## 历史兼容
 
 - 旧 V2 数据中的角色、会话、消息、记忆、世界书与附件继续读取。

@@ -10,7 +10,7 @@ if [[ -z "$source_font" || ! -f "$source_font" ]]; then
 fi
 
 export TMPDIR="$PWD/.tmp" TMP="$PWD/.tmp" TEMP="$PWD/.tmp"
-mkdir -p .tmp web/fonts
+mkdir -p .tmp web/fonts assets/fonts
 
 python3 - <<'PY'
 from pathlib import Path
@@ -41,4 +41,16 @@ python3 -m fontTools.subset "$source_font" \
   --flavor=woff2 \
   --output-file=web/fonts/SillyTavernUI.woff2
 
-printf 'Updated web/fonts/SillyTavernUI.woff2\n'
+python3 -m fontTools.subset "$source_font" \
+  --text-file=.tmp/web-font-chars.txt \
+  --unicodes='U+0000-00FF,U+0100-024F,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2190-21FF,U+2600-26FF,U+3000-303F,U+FE10-FE1F,U+FF00-FFEF' \
+  --layout-features='*' \
+  --glyph-names \
+  --symbol-cmap \
+  --legacy-cmap \
+  --notdef-glyph \
+  --notdef-outline \
+  --recommended-glyphs \
+  --output-file=assets/fonts/SillyTavernUI.ttf
+
+printf 'Updated assets/fonts/SillyTavernUI.ttf and web/fonts/SillyTavernUI.woff2\n'

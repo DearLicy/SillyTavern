@@ -21,5 +21,6 @@ else:
 PY
 kill -0 "$qa_server_pid"
 node tool/qa/compatible.e2e.cjs | tee .tmp/browser-compatible.log
+node tool/qa/quick_replies.e2e.cjs | tee .tmp/browser-quick-replies.log
 node tool/qa/provider.e2e.cjs | tee .tmp/browser-provider.log
 node tool/qa/multimodal.e2e.cjs | tee .tmp/browser-multimodal.log

@@ -39,12 +39,19 @@ Flutter 负责 Android、iOS、Web 的主 UI 与产品交互。Kotlin/Swift 承�
 - `MemoryItem`
 - `WorldBook` / `WorldInfoEntry`
 - `PromptConfig` / `PromptBlock`
+- `QuickReplyConfig` / `QuickReplySet` / `QuickReplyItem`
 - `ProviderConfig`
 - `AppData`
 
 `Relationship` 不是用户可见的关系数值。它没有好感、信任、心动、张力、场景导演或同意档案字段，只用于把角色卡和会话安全绑定起来。
 
 `ChatThread` 支持参与者列表、消息分支、滚动摘要、宏变量与群聊。所有角色卡都会保存为标准 Character Card V2 字段，旧版自定义字段继续兼容读取。
+
+## Quick Replies
+
+`QuickReplyConfig` 保存在 `AppSettings` 中，包含多个集合与当前集合 ID。集合和条目只保存声明式文本、显示状态与顺序。导入器同时接受 SillyTavern v2 `qrList` 和旧版 `quickReplySlots`，并对集合数、条目数、名称、标题和正文设置上限。
+
+执行层只支持 `/insert`、`/input`、`/send` 三个确定性命令。其他 Slash Command 保留原始文本用于导出，但不会执行。Quick Reply 不接触文件、网络、Shell、JavaScript 或平台桥，宏变量的写入仍限制在单个 `ChatThread.variables`。
 
 ## 提示词优先级
 
@@ -115,7 +122,7 @@ SQLite 保存 FTS5 索引。每个 `ChatThread` 另存 `contextMemo`、`summariz
 - 空内容和协议残留不进入 UI；
 - 键盘输入区使用安全区和 `resizeToAvoidBottomInset`；
 - 根页面没有常驻底栏，减少小屏永久占位；
-- Web 首屏只加载按界面文案裁剪的 WOFF2 字体，生僻字由运行时字体回退处理；
+- Web 首屏加载按界面文案裁剪的 WOFF2 预加载字体，同时将同一字库注册为 Flutter `FontManifest` 资源，避免 CanvasKit 只依赖 CSS `@font-face` 时出现局部缺字；字库外字符由运行时字体回退处理；
 - 网络请求异步，不阻塞主线程持久化。
 
 Web 字体可按以下方式重建：
@@ -124,6 +131,8 @@ Web 字体可按以下方式重建：
 pip install 'fonttools[woff]'
 tool/update_web_font.sh /path/to/NotoSansSC-VF.ttf
 ```
+
+脚本会同时生成 `assets/fonts/SillyTavernUI.ttf` 与 `web/fonts/SillyTavernUI.woff2`。前者供 Flutter CanvasKit 注册，后者用于 HTML 首屏预加载；两者必须使用同一份字符清单，避免界面字体与 CanvasKit 字体不一致。
 
 ## 原生桥
 
