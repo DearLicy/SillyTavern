@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>SillyTavern</string>
+	<string>SillyTavern APP</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>SillyTavern</string>
+	<string>SillyTavern APP</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -43,13 +43,7 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>用于你主动发起的语音输入。录音在本机内存中处理，结束时发给你配置的 DeepSeek 官方 ASR 接口转文字，不会自动发送聊天。</string>
-	<key>NSCameraUsageDescription</key>
-	<string>用于拍摄并发送用户主动选择的图片。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>用于选择用户主动发送的图片。</string>
-	<key>NSFaceIDUsageDescription</key>
-	<string>用于 SillyTavern 应用锁，保护本地私密内容。</string>
+	<string>用于导入角色卡和选择头像。</string>
 </dict>
 </plist>

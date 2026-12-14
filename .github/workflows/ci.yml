@@ -21,59 +21,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - run: mkdir -p .tmp
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: mkdir -p .tmp && flutter pub get
-      - run: flutter analyze --no-fatal-infos
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze --no-pub
       - run: flutter test --reporter expanded
-
-  web:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: analyze-test
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-      - run: mkdir -p .tmp && flutter pub get
-      - run: flutter build web --release --base-href "/SillyTavern/"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Install isolated browser QA dependencies
-        env:
-          npm_config_cache: ${{ github.workspace }}/.tmp/npm-cache
-          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.tmp/pw-browsers
-        run: |
-          mkdir -p .tmp/qa
-          cp tool/qa/package*.json .tmp/qa/
-          npm ci --prefix .tmp/qa --ignore-scripts --no-audit --no-fund
-          node .tmp/qa/node_modules/playwright/cli.js install --with-deps chromium
-      - name: Verify provider, avatar and multimodal workflows
-        env:
-          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.tmp/pw-browsers
-          PLAYWRIGHT_MODULE: ${{ github.workspace }}/.tmp/qa/node_modules/playwright
-        run: |
-          dart run tool/qa/export_fixture.dart
-          bash tool/qa/run-browser-checks.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: browser-qa-evidence
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 7
-          path: |
-            .tmp/*-light.png
-            .tmp/*-dark.png
-            .tmp/*-report.json
-            .tmp/browser-*.log
 
   android:
     runs-on: ubuntu-latest
@@ -81,6 +38,7 @@ jobs:
     needs: analyze-test
     steps:
       - uses: actions/checkout@v4
+      - run: mkdir -p .tmp
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -90,12 +48,13 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: mkdir -p .tmp && flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
           name: android-release
           path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
 
   ios:
     runs-on: macos-latest
@@ -103,19 +62,23 @@ jobs:
     needs: analyze-test
     steps:
       - uses: actions/checkout@v4
+      - run: mkdir -p .tmp
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: mkdir -p .tmp && flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: flutter build ios --release --no-codesign
       - run: |
           mkdir -p .tmp/ipa/Payload
           cp -R build/ios/iphoneos/Runner.app .tmp/ipa/Payload/
           cd .tmp/ipa
+          test -x Payload/Runner.app/Runner
           zip -qry ../../build/SillyTavern-unsigned.ipa Payload
+          unzip -tq ../../build/SillyTavern-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: ios-unsigned
           path: build/SillyTavern-unsigned.ipa
+          if-no-files-found: error

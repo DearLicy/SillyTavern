@@ -1,33 +1,22 @@
-# Contributing
+# 参与开发
 
-SillyTavern APP uses a mobile-first product contract. Before changing user-visible behavior, update the matching product, safety or architecture document in the same change.
+本项目面向 Android 和 iOS。开发环境使用 Flutter 3.35.1 和 Dart 3.9。请勿提交个人密钥、签名材料、聊天记录和真实用户资料。
 
-## Rules
+## 本地验证
 
-- Commit directly to `main`; do not create feature branches.
-- Use repository-local `.tmp/` for every temporary file. Do not use system `/tmp`.
-- Never commit API keys, signing keys, service tokens, private paths or user conversations.
-- V1 data migration and compatibility are intentionally unsupported.
-- Do not introduce external users, cloud accounts, telemetry or cloud content storage.
-- Character Card V2, World Info / Lorebook, Chat Completion Presets, Prompt Manager and participant-aware group chat are supported. Unknown imported fields must remain inert data.
-- Never execute arbitrary JavaScript from SillyTavern extensions, presets or character cards.
-- Keep API keys out of source, logs, ordinary backups and release artifacts.
-
-## Required checks
+在仓库根目录执行以下命令，临时文件统一放在当前项目的 `.tmp` 目录。
 
 ```bash
-flutter analyze
-flutter test
-flutter build web --release --base-href "/SillyTavern/"
-flutter build apk --release --split-per-abi
-flutter build ios --release --no-codesign
+mkdir -p .tmp
+export TMPDIR="$PWD/.tmp" TMP="$PWD/.tmp" TEMP="$PWD/.tmp"
+flutter pub get --enforce-lockfile
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --no-pub
+flutter test --no-pub --reporter expanded
 ```
 
-## UI acceptance
+模型测试使用模拟 HTTP 客户端，存储测试使用内存实现。新增功能应覆盖应用重启、取消请求与失败重试。界面改动请验证小屏手机、中文长文本、深色主题、系统返回手势和键盘避让。示例数据只用于测试或文档。
 
-- The two full-screen root surfaces are conversations (`/`) and the character library (`/characters`).
-- There is no permanent root bottom navigation. Secondary pages must remain full-screen.
-- No empty chat bubble may be rendered.
-- Scrolling, keyboard inset handling and route transitions must be verified in release/profile builds.
-- Light and dark themes must both be checked.
-- A fresh installation must not contain demo characters, messages, greetings, prompts or fake provider models.
+## GitHub Actions
+
+APK 和 IPA 由 GitHub Actions 统一构建，不在本地打包。推送 main 后由 CI 先检查格式、静态分析与测试，再分别在 Linux 与 macOS 创建 Android 安装包和 iOS 未签名安装包。只有发布标签或手动发布现有标签时才创建 Release。正式发版前需核对签名连续性、安装与升级、数据导出和设备性能。

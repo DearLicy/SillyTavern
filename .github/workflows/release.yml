@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing tag to publish, for example v2.0.0
+        description: Existing tag to publish, for example v3.0.0
         required: true
         type: string
 
@@ -26,6 +26,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+      - run: mkdir -p .tmp
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -35,34 +38,42 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: mkdir -p .tmp && flutter pub get
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub && flutter test --no-pub
       - run: flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
           name: android-release
           path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
 
   ios:
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+      - run: mkdir -p .tmp
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: mkdir -p .tmp && flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: flutter build ios --release --no-codesign
       - run: |
           mkdir -p .tmp/ipa/Payload
           cp -R build/ios/iphoneos/Runner.app .tmp/ipa/Payload/
           cd .tmp/ipa
+          test -x Payload/Runner.app/Runner
           zip -qry ../../build/SillyTavern-unsigned.ipa Payload
+          unzip -tq ../../build/SillyTavern-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: ios-unsigned
           path: build/SillyTavern-unsigned.ipa
+          if-no-files-found: error
 
   publish:
     runs-on: ubuntu-latest
@@ -79,14 +90,14 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
-          name: SillyTavern ${{ inputs.release_tag || github.ref_name }}
+          name: SillyTavern APP ${{ inputs.release_tag || github.ref_name }}
           files: |
             release-assets/flat/*.apk
             release-assets/flat/*.ipa
             release-assets/flat/SHA256SUMS.txt
           generate_release_notes: true
           body: |
-            SillyTavern V2 GitHub build.
+            SillyTavern APP · Android and iOS. The new app starts with an empty local library. Export older chats before uninstalling a previous build.
 
             - Android APK can be installed directly.
             - iOS IPA is unsigned. Use iLoader + LiveContainer + SideStore or your own Xcode certificate.
